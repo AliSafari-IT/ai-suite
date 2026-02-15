@@ -1,0 +1,205 @@
+name: Deploy Next.js Apps
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      app:
+        description: "App to deploy (all, ai-docs, ai-landing, ai-brain)"
+        required: true
+        default: all
+        type: choice
+        options:
+          - all
+          - ai-docs
+          - ai-landing
+          - ai-brain
+      environment:
+        description: "Deployment environment"
+        required: true
+        default: production
+        type: choice
+        options:
+          - production
+          - staging
+
+concurrency:
+  group: deploy-next-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  determine-apps:
+    name: Determine Apps to Deploy
+    runs-on: ubuntu-latest
+    outputs:
+      deploy-ai-docs: ${{ steps.check.outputs.ai-docs }}
+      deploy-ai-landing: ${{ steps.check.outputs.ai-landing }}
+      deploy-ai-brain: ${{ steps.check.outputs.ai-brain }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Check changed files
+        id: check
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            APP="${{ github.event.inputs.app }}"
+            if [[ "$APP" == "all" ]]; then
+              echo "ai-docs=true" >> $GITHUB_OUTPUT
+              echo "ai-landing=true" >> $GITHUB_OUTPUT
+              echo "ai-brain=true" >> $GITHUB_OUTPUT
+            else
+              echo "ai-docs=$([[ "$APP" == "ai-docs" ]] && echo true || echo false)" >> $GITHUB_OUTPUT
+              echo "ai-landing=$([[ "$APP" == "ai-landing" ]] && echo true || echo false)" >> $GITHUB_OUTPUT
+              echo "ai-brain=$([[ "$APP" == "ai-brain" ]] && echo true || echo false)" >> $GITHUB_OUTPUT
+            fi
+          else
+            CHANGED=$(git diff --name-only HEAD~1 HEAD)
+            echo "ai-docs=$( echo "$CHANGED" | grep -q '^apps/ai-docs\|^packages/' && echo true || echo false)" >> $GITHUB_OUTPUT
+            echo "ai-landing=$( echo "$CHANGED" | grep -q '^apps/ai-landing\|^packages/' && echo true || echo false)" >> $GITHUB_OUTPUT
+            echo "ai-brain=$( echo "$CHANGED" | grep -q '^apps/ai-brain\|^packages/' && echo true || echo false)" >> $GITHUB_OUTPUT
+          fi
+
+  deploy-ai-docs:
+    name: Deploy ai-docs
+    runs-on: ubuntu-latest
+    needs: [determine-apps]
+    if: needs.determine-apps.outputs.deploy-ai-docs == 'true'
+    environment:
+      name: ${{ github.event.inputs.environment || 'production' }}
+      url: ${{ steps.deploy.outputs.url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Vercel CLI
+        run: pnpm add -g vercel@latest
+
+      - name: Pull Vercel environment
+        run: vercel pull --yes --environment=${{ github.event.inputs.environment || 'production' }} --token=${{ secrets.VERCEL_TOKEN }}
+        working-directory: apps/ai-docs
+
+      - name: Build
+        run: vercel build ${{ (github.event.inputs.environment || 'production') == 'production' && '--prod' || '' }} --token=${{ secrets.VERCEL_TOKEN }}
+        working-directory: apps/ai-docs
+
+      - name: Deploy
+        id: deploy
+        run: |
+          URL=$(vercel deploy --prebuilt ${{ (github.event.inputs.environment || 'production') == 'production' && '--prod' || '' }} --token=${{ secrets.VERCEL_TOKEN }})
+          echo "url=$URL" >> $GITHUB_OUTPUT
+        working-directory: apps/ai-docs
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_AI_DOCS_PROJECT_ID }}
+
+  deploy-ai-landing:
+    name: Deploy ai-landing
+    runs-on: ubuntu-latest
+    needs: [determine-apps]
+    if: needs.determine-apps.outputs.deploy-ai-landing == 'true'
+    environment:
+      name: ${{ github.event.inputs.environment || 'production' }}
+      url: ${{ steps.deploy.outputs.url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Vercel CLI
+        run: pnpm add -g vercel@latest
+
+      - name: Pull Vercel environment
+        run: vercel pull --yes --environment=${{ github.event.inputs.environment || 'production' }} --token=${{ secrets.VERCEL_TOKEN }}
+        working-directory: apps/ai-landing
+
+      - name: Build
+        run: vercel build ${{ (github.event.inputs.environment || 'production') == 'production' && '--prod' || '' }} --token=${{ secrets.VERCEL_TOKEN }}
+        working-directory: apps/ai-landing
+
+      - name: Deploy
+        id: deploy
+        run: |
+          URL=$(vercel deploy --prebuilt ${{ (github.event.inputs.environment || 'production') == 'production' && '--prod' || '' }} --token=${{ secrets.VERCEL_TOKEN }})
+          echo "url=$URL" >> $GITHUB_OUTPUT
+        working-directory: apps/ai-landing
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_AI_LANDING_PROJECT_ID }}
+
+  deploy-ai-brain:
+    name: Deploy ai-brain
+    runs-on: ubuntu-latest
+    needs: [determine-apps]
+    if: needs.determine-apps.outputs.deploy-ai-brain == 'true'
+    environment:
+      name: ${{ github.event.inputs.environment || 'production' }}
+      url: ${{ steps.deploy.outputs.url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Vercel CLI
+        run: pnpm add -g vercel@latest
+
+      - name: Pull Vercel environment
+        run: vercel pull --yes --environment=${{ github.event.inputs.environment || 'production' }} --token=${{ secrets.VERCEL_TOKEN }}
+        working-directory: apps/ai-brain
+
+      - name: Build
+        run: vercel build ${{ (github.event.inputs.environment || 'production') == 'production' && '--prod' || '' }} --token=${{ secrets.VERCEL_TOKEN }}
+        working-directory: apps/ai-brain
+
+      - name: Deploy
+        id: deploy
+        run: |
+          URL=$(vercel deploy --prebuilt ${{ (github.event.inputs.environment || 'production') == 'production' && '--prod' || '' }} --token=${{ secrets.VERCEL_TOKEN }})
+          echo "url=$URL" >> $GITHUB_OUTPUT
+        working-directory: apps/ai-brain
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_AI_BRAIN_PROJECT_ID }}

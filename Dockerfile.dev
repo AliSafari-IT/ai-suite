@@ -1,0 +1,17 @@
+FROM node:20-alpine
+
+RUN apk add --no-cache libc6-compat
+RUN corepack enable && corepack prepare pnpm@9.0.0 --activate
+
+WORKDIR /app
+
+COPY pnpm-lock.yaml pnpm-workspace.yaml package.json turbo.json ./
+COPY apps/ai-docs/package.json ./apps/ai-docs/
+COPY apps/ai-landing/package.json ./apps/ai-landing/
+COPY apps/ai-brain/package.json ./apps/ai-brain/
+COPY packages/ui/package.json ./packages/ui/
+COPY packages/utils/package.json ./packages/utils/
+
+RUN pnpm install --frozen-lockfile
+
+COPY . .

@@ -1,0 +1,104 @@
+services:
+  # ───────────────────────────────────────────────
+  # AI Docs — Document Search & Insights Platform
+  # ───────────────────────────────────────────────
+  ai-docs:
+    build:
+      context: .
+      dockerfile: apps/ai-docs/Dockerfile
+    container_name: ai-docs
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=production
+      - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
+      - NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY}
+      - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - PYTHON_SERVICE_URL=http://python-api:8000
+    depends_on:
+      - python-api
+    restart: unless-stopped
+    networks:
+      - ai-suite
+
+  # ───────────────────────────────────────────────
+  # AI Landing — Landing Page Generator
+  # ───────────────────────────────────────────────
+  ai-landing:
+    build:
+      context: .
+      dockerfile: apps/ai-landing/Dockerfile
+    container_name: ai-landing
+    ports:
+      - "3002:3002"
+    environment:
+      - NODE_ENV=production
+      - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
+      - NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY}
+      - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - PYTHON_SERVICE_URL=http://python-api:8000
+    depends_on:
+      - python-api
+    restart: unless-stopped
+    networks:
+      - ai-suite
+
+  # ───────────────────────────────────────────────
+  # AI Brain — Personal Knowledge Hub
+  # ───────────────────────────────────────────────
+  ai-brain:
+    build:
+      context: .
+      dockerfile: apps/ai-brain/Dockerfile
+    container_name: ai-brain
+    ports:
+      - "3003:3003"
+    environment:
+      - NODE_ENV=production
+      - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
+      - NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY}
+      - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - PYTHON_SERVICE_URL=http://python-api:8000
+    depends_on:
+      - python-api
+    restart: unless-stopped
+    networks:
+      - ai-suite
+
+  # ───────────────────────────────────────────────
+  # Python API — FastAPI Microservice
+  # ───────────────────────────────────────────────
+  python-api:
+    build:
+      context: packages/python-core
+      dockerfile: Dockerfile
+      target: production
+    container_name: python-api
+    ports:
+      - "8000:8000"
+    environment:
+      - SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
+      - SUPABASE_SERVICE_KEY=${SUPABASE_SERVICE_ROLE_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - ai-suite
+
+networks:
+  ai-suite:
+    driver: bridge

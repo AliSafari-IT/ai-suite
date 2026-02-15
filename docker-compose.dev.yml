@@ -1,0 +1,129 @@
+services:
+  # ───────────────────────────────────────────────
+  # AI Docs — Development with Hot Reload
+  # ───────────────────────────────────────────────
+  ai-docs:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: ai-docs-dev
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=development
+      - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
+      - NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY}
+      - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - PYTHON_SERVICE_URL=http://python-api:8000
+    volumes:
+      - ./apps/ai-docs:/app/apps/ai-docs
+      - ./packages/ui:/app/packages/ui
+      - ./packages/utils:/app/packages/utils
+      - /app/node_modules
+      - /app/apps/ai-docs/node_modules
+      - /app/apps/ai-docs/.next
+    command: pnpm --filter ai-docs dev -- --port 3001
+    depends_on:
+      python-api:
+        condition: service_healthy
+    networks:
+      - ai-suite-dev
+
+  # ───────────────────────────────────────────────
+  # AI Landing — Development with Hot Reload
+  # ───────────────────────────────────────────────
+  ai-landing:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: ai-landing-dev
+    ports:
+      - "3002:3002"
+    environment:
+      - NODE_ENV=development
+      - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
+      - NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY}
+      - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - PYTHON_SERVICE_URL=http://python-api:8000
+    volumes:
+      - ./apps/ai-landing:/app/apps/ai-landing
+      - ./packages/ui:/app/packages/ui
+      - ./packages/utils:/app/packages/utils
+      - /app/node_modules
+      - /app/apps/ai-landing/node_modules
+      - /app/apps/ai-landing/.next
+    command: pnpm --filter ai-landing dev -- --port 3002
+    depends_on:
+      python-api:
+        condition: service_healthy
+    networks:
+      - ai-suite-dev
+
+  # ───────────────────────────────────────────────
+  # AI Brain — Development with Hot Reload
+  # ───────────────────────────────────────────────
+  ai-brain:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: ai-brain-dev
+    ports:
+      - "3003:3003"
+    environment:
+      - NODE_ENV=development
+      - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
+      - NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY}
+      - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - PYTHON_SERVICE_URL=http://python-api:8000
+    volumes:
+      - ./apps/ai-brain:/app/apps/ai-brain
+      - ./packages/ui:/app/packages/ui
+      - ./packages/utils:/app/packages/utils
+      - /app/node_modules
+      - /app/apps/ai-brain/node_modules
+      - /app/apps/ai-brain/.next
+    command: pnpm --filter ai-brain dev -- --port 3003
+    depends_on:
+      python-api:
+        condition: service_healthy
+    networks:
+      - ai-suite-dev
+
+  # ───────────────────────────────────────────────
+  # Python API — Development with Hot Reload
+  # ───────────────────────────────────────────────
+  python-api:
+    build:
+      context: packages/python-core
+      dockerfile: Dockerfile
+      target: development
+    container_name: python-api-dev
+    ports:
+      - "8000:8000"
+    environment:
+      - SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
+      - SUPABASE_SERVICE_KEY=${SUPABASE_SERVICE_ROLE_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+    volumes:
+      - ./packages/python-core:/app
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    networks:
+      - ai-suite-dev
+
+networks:
+  ai-suite-dev:
+    driver: bridge

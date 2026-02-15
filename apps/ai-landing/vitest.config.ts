@@ -1,0 +1,20 @@
+import { defineConfig } from "vitest/config";
+import path from "path";
+
+export default defineConfig({
+  test: {
+    environment: "jsdom",
+    globals: true,
+    include: ["src/**/*.test.{ts,tsx}"],
+    coverage: {
+      reporter: ["text", "json", "html"],
+    },
+  },
+  resolve: {
+    alias: {
+      "@": path.resolve(__dirname, "src"),
+      "@repo/ui": path.resolve(__dirname, "../../packages/ui/src"),
+      "@repo/utils": path.resolve(__dirname, "../../packages/utils/src"),
+    },
+  },
+});

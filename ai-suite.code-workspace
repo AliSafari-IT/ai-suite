@@ -1,0 +1,20 @@
+{
+	"folders": [
+		{
+			"path": "."
+		},
+		{
+			"path": "apps/ai-brain"
+		},
+		{
+			"path": "apps/ai-docs"
+		},
+		{
+			"path": "apps/ai-landing"
+		}
+
+	],
+	"settings": {
+		"powershell.cwd": "ai-suite"
+	}
+}
