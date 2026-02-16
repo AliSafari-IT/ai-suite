@@ -34,7 +34,7 @@ RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
 
 COPY --from=builder /app/apps/ai-brain/public ./public
-COPY --from=builder --chown=nextjs:nodejs /app/apps/ai-brain/.next/standalone ./
+COPY --from=builder --chown=nextjs:nodejs /app/apps/ai-brain/.next/standalone/ ./
 COPY --from=builder --chown=nextjs:nodejs /app/apps/ai-brain/.next/static ./apps/ai-brain/.next/static
 
 USER nextjs
@@ -43,4 +43,4 @@ EXPOSE 3003
 ENV PORT=3003
 ENV HOSTNAME="0.0.0.0"
 
-CMD ["node", "apps/ai-brain/server.js"]
+CMD ["node", "server.js"]

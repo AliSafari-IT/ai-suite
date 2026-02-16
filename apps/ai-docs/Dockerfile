@@ -34,7 +34,7 @@ RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
 
 COPY --from=builder /app/apps/ai-docs/public ./public
-COPY --from=builder --chown=nextjs:nodejs /app/apps/ai-docs/.next/standalone ./
+COPY --from=builder --chown=nextjs:nodejs /app/apps/ai-docs/.next/standalone/ ./
 COPY --from=builder --chown=nextjs:nodejs /app/apps/ai-docs/.next/static ./apps/ai-docs/.next/static
 
 USER nextjs
@@ -43,4 +43,4 @@ EXPOSE 3001
 ENV PORT=3001
 ENV HOSTNAME="0.0.0.0"
 
-CMD ["node", "apps/ai-docs/server.js"]
+CMD ["node", "server.js"]

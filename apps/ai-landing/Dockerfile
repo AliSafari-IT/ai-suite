@@ -34,7 +34,7 @@ RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
 
 COPY --from=builder /app/apps/ai-landing/public ./public
-COPY --from=builder --chown=nextjs:nodejs /app/apps/ai-landing/.next/standalone ./
+COPY --from=builder --chown=nextjs:nodejs /app/apps/ai-landing/.next/standalone/ ./
 COPY --from=builder --chown=nextjs:nodejs /app/apps/ai-landing/.next/static ./apps/ai-landing/.next/static
 
 USER nextjs
@@ -43,4 +43,4 @@ EXPOSE 3002
 ENV PORT=3002
 ENV HOSTNAME="0.0.0.0"
 
-CMD ["node", "apps/ai-landing/server.js"]
+CMD ["node", "server.js"]
