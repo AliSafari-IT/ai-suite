@@ -142,7 +142,7 @@ graph TB
 ### 1. Clone and Install
 
 ```bash
-git clone https://github.com/your-username/ai-suite.git
+git clone https://github.com/AliSafari-IT/ai-suite.git
 cd ai-suite
 pnpm install
 ```
